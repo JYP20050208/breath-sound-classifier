@@ -1,43 +1,67 @@
 # -*- coding: utf-8 -*-
-"""音频加载：多后端兼容（soundfile → audioread/ffmpeg）
+"""音频加载：多后端兼容（soundfile → audioread → ffmpeg 子进程转码）
 
-解决 Streamlit Cloud 上 m4a/aac 等格式无法解码的问题。
+解决 Streamlit Cloud 上 m4a/aac/微信语音等格式无法解码的问题。
 """
 import os
+import subprocess
+import tempfile
 
 import numpy as np
 import librosa
 
-def _ensure_ffmpeg():
-    """imageio-ffmpeg 自带静态 ffmpeg，设置 FFMPEG_PATH 供 audioread 使用"""
+def _ffmpeg_exe():
     try:
         import imageio_ffmpeg
-        os.environ.setdefault("FFMPEG_PATH", imageio_ffmpeg.get_ffmpeg_exe())
+        return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        pass
+        return "ffmpeg"
+
+def _load_with_ffmpeg(path, sr=16000):
+    """用 ffmpeg 把任意格式转成 16kHz 单声道 wav 再交给 librosa"""
+    ffmpeg = _ffmpeg_exe()
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        out_wav = tmp.name
+    try:
+        proc = subprocess.run(
+            [ffmpeg, "-y", "-i", path, "-f", "wav", "-ar", str(sr),
+             "-ac", "1", "-vn", out_wav],
+            capture_output=True, text=True, timeout=120)
+        if proc.returncode != 0 or not os.path.exists(out_wav) \
+                or os.path.getsize(out_wav) < 100:
+            raise ValueError("ffmpeg 转码失败: " + proc.stderr[-400:])
+        y, _ = librosa.load(out_wav, sr=sr, mono=True)
+        return y, sr
+    finally:
+        if os.path.exists(out_wav):
+            os.unlink(out_wav)
 
 def load_audio(path, sr=16000):
-    """加载音频并重采样到 sr（单声道）。支持 wav/mp3/flac/ogg/m4a/aac 等常见格式。"""
-    _ensure_ffmpeg()
-    # 首选 soundfile/librosa（wav/flac/ogg/mp3）
+    """加载音频并重采样到 sr（单声道）。支持 wav/mp3/flac/ogg/m4a/aac 等格式。"""
+    # 1) soundfile/librosa（wav/flac/ogg 等）
     try:
         return librosa.load(path, sr=sr, mono=True)
     except Exception:
         pass
-    # 回退 audioread + ffmpeg（m4a/aac 等）
+    # 2) ffmpeg 子进程转码（m4a/aac/微信语音等，兼容性最强）
     try:
-        import audioread
-        with audioread.audio_open(path) as f:
-            native_sr = f.samplerate
-            chunks = [np.frombuffer(buf, np.int16).astype(np.float32) / 32768.0
-                      for buf in f]
-        if not chunks:
-            raise ValueError("音频内容为空")
-        y = np.concatenate(chunks)
-        if native_sr and native_sr != sr:
-            y = librosa.resample(y, orig_sr=native_sr, target_sr=sr)
-        return y, sr
-    except Exception as e:
-        raise ValueError(
-            f"无法解析该音频（支持 wav/mp3/flac/ogg/m4a/aac）。"
-            f"若仍失败，请用微信/QQ 重新导出音频后再试。原始错误: {e}")
+        return _load_with_ffmpeg(path, sr)
+    except Exception as e1:
+        # 3) audioread 兜底
+        try:
+            import audioread
+            with audioread.audio_open(path) as f:
+                native_sr = f.samplerate
+                chunks = [np.frombuffer(buf, np.int16).astype(np.float32) / 32768.0
+                          for buf in f]
+            if not chunks:
+                raise ValueError("音频内容为空")
+            y = np.concatenate(chunks)
+            if native_sr and native_sr != sr:
+                y = librosa.resample(y, orig_sr=native_sr, target_sr=sr)
+            return y, sr
+        except Exception as e2:
+            raise ValueError(
+                "无法解析该音频（支持 wav/mp3/flac/ogg/m4a/aac）。"
+                "微信语音请先'收藏→转存为文件'或换系统录音机重新录制。\n"
+                f"soundfile: {type(e1).__name__}\nffmpeg: {e1}\naudioread: {e2}")

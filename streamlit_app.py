@@ -21,8 +21,8 @@ def load_pipeline():
     p["svm"] = joblib.load(os.path.join("model", "model_svm.joblib"))
     return p
 
-def advice(cls: str) -> str:
-    """规则版健康建议；设置 LLM_API_KEY 环境变量后自动接入大模型"""
+def advice(cls: str, confidence: float = None) -> str:
+    """规则版健康建议；配置 LLM_API_KEY（Streamlit secrets 或环境变量）后自动接入大模型"""
     tpl = {
         "cough": "检测到咳嗽声偏多：建议保持室内湿度、睡前少量温水；若持续超过 1 周请就医。",
         "snore": "检测到打鼾：建议侧卧睡眠；长期打鼾伴呼吸暂停需尽早就诊评估。",
@@ -30,9 +30,14 @@ def advice(cls: str) -> str:
     }
     note = tpl.get(cls, "请咨询专业医生。")
     key = os.environ.get("LLM_API_KEY")
+    try:
+        key = st.secrets.get("LLM_API_KEY") or key
+    except Exception:
+        pass
     if key:
         try:
             import requests
+            conf = f"，模型置信度 {confidence:.0%}" if confidence is not None else ""
             r = requests.post(
                 "https://api.deepseek.com/chat/completions",
                 headers={"Authorization": f"Bearer {key}"},
@@ -40,16 +45,17 @@ def advice(cls: str) -> str:
                     "model": "deepseek-chat",
                     "messages": [
                         {"role": "system",
-                         "content": "你是儿童健康助手，基于睡眠声音监测结果给出 3 条温和的中医调护建议，100 字以内。"},
-                        {"role": "user", "content": "监测分类结果: " + cls},
+                         "content": "你是儿童健康助手。基于睡眠声音监测结果，给出 3 条温和的中医调护建议，100 字以内，结尾附一句就医提醒。不要做诊断。"},
+                        {"role": "user",
+                         "content": f"监测分类结果: {cls}{conf}"},
                     ],
                     "max_tokens": 200,
                 },
                 timeout=15,
             )
             note += "\n\nAI 建议:\n" + r.json()["choices"][0]["message"]["content"]
-        except Exception:
-            note += "\n\n（未配置 LLM_API_KEY，以上为规则建议；设置后可自动生成个性化建议）"
+        except Exception as e:
+            note += f"\n\n（大模型调用失败: {e}，已回退规则建议）"
     return note
 
 st.set_page_config(page_title="儿童睡眠呼吸音监测", page_icon="🩺")
@@ -79,4 +85,4 @@ if up is not None:
     st.subheader("分类结果")
     for i in order:
         st.progress(float(probs[i]), text=f"{p['classes'][i]}  {probs[i]:.1%}")
-    st.info(advice(p["classes"][order[0]]))
+    st.info(advice(p["classes"][order[0]], float(probs[order[0]])))
