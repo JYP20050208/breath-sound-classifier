@@ -36,35 +36,6 @@ def _load_with_ffmpeg(path, sr=16000):
         if os.path.exists(out_wav):
             os.unlink(out_wav)
 
-def diagnostics():
-    """环境自检：返回各音频解码后端的可用状态（用于云端排障）"""
-    import platform
-    import sys
-    lines = [f"Python {sys.version.split()[0]} ｜ {platform.platform()}"]
-    try:
-        import librosa
-        lines.append(f"librosa {librosa.__version__}: OK")
-    except Exception as e:
-        lines.append(f"librosa: FAIL - {e!r}")
-    try:
-        import imageio_ffmpeg
-        p = imageio_ffmpeg.get_ffmpeg_exe()
-        lines.append(f"imageio_ffmpeg: OK -> {p} (存在={os.path.exists(p)})")
-    except Exception as e:
-        lines.append(f"imageio_ffmpeg: FAIL - {e!r}")
-    try:
-        import audioread
-        lines.append("audioread: OK")
-    except Exception as e:
-        lines.append(f"audioread: FAIL - {e!r}")
-    try:
-        import soundfile
-        lines.append(f"soundfile {soundfile.__version__}: OK")
-    except Exception as e:
-        lines.append(f"soundfile: FAIL - {e!r}")
-    return "\n".join(lines)
-
-
 def load_audio(path, sr=16000):
     """加载音频并重采样到 sr（单声道）。支持 wav/mp3/flac/ogg/m4a/aac 等格式。"""
     # 1) soundfile/librosa（wav/flac/ogg 等）
