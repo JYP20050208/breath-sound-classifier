@@ -62,24 +62,49 @@ st.set_page_config(page_title="儿童睡眠呼吸音监测", page_icon="🩺")
 st.title("🩺 儿童睡眠呼吸音监测 demo")
 st.caption("咳嗽 / 打鼾 / 正常呼吸 三分类（MFCC 特征 + SVM）｜ 基于大创项目方案独立实现")
 
+with st.sidebar:
+    st.header("推理方式")
+    mode = st.radio(
+        "模型服务",
+        ["本地模型（默认）", "调用 Flask API"],
+        help="本地：前端直接加载模型文件推理；API：前端请求 Flask 服务，演示前后端分离架构")
+    api_url = st.text_input("Flask 地址", "http://127.0.0.1:5000")
+    st.caption("提示：选 Flask API 前，先在终端运行 python app.py")
+
 up = st.file_uploader("上传一段睡眠/呼吸录音", type=["wav", "mp3", "flac", "ogg", "m4a", "aac"])
 if up is not None:
     st.audio(up)
-    ext = os.path.splitext(up.name)[1].lower() or ".wav"
-    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-        tmp.write(up.getbuffer())
-        tmp_path = tmp.name
-    try:
-        audio, sr = load_audio(tmp_path)
-    except ValueError as e:
-        st.error(str(e))
-        st.stop()
-    finally:
-        os.unlink(tmp_path)
-
     p = load_pipeline()
-    x = p["scaler"].transform(extract_features(audio, sr)[None, :])
-    probs = p["svm"].predict_proba(x)[0]
+    if mode == "调用 Flask API":
+        try:
+            import requests
+            r = requests.post(
+                api_url.rstrip("/") + "/predict",
+                files={"file": (up.name, up.getbuffer(), up.type)},
+                timeout=30)
+            data = r.json()
+            if "error" in data:
+                st.error("接口返回错误: " + data["error"])
+                st.stop()
+            probs = np.array([data["probabilities"].get(c, 0.0)
+                              for c in p["classes"]], dtype=float)
+        except Exception as e:
+            st.error(f"无法连接 Flask 服务（{e}）。请先运行 python app.py，或切回本地模型。")
+            st.stop()
+    else:
+        ext = os.path.splitext(up.name)[1].lower() or ".wav"
+        with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+            tmp.write(up.getbuffer())
+            tmp_path = tmp.name
+        try:
+            audio, sr = load_audio(tmp_path)
+        except ValueError as e:
+            st.error(str(e))
+            st.stop()
+        finally:
+            os.unlink(tmp_path)
+        x = p["scaler"].transform(extract_features(audio, sr)[None, :])
+        probs = p["svm"].predict_proba(x)[0]
     order = np.argsort(probs)[::-1]
 
     st.subheader("分类结果")

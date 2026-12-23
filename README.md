@@ -7,7 +7,7 @@
 
 ## 功能特性
 
-![demo](docs/demo.png)
+<img src="docs/demo.png" alt="demo" width="600">
 
 - 🎙️ **音频分类**：librosa 提取 MFCC 统计特征（82 维），SVM 与随机森林对比实验，ESC-50 真实数据测试集 macro-F1 **0.92**
 - 🌐 **推理接口**：Flask 提供 `POST /predict`，上传音频返回类别与置信度
@@ -16,7 +16,7 @@
 
 ## 系统架构
 
-![architecture](docs/architecture.png)
+<img src="docs/architecture.png" alt="architecture" width="800">
 
 ## 结果
 
@@ -25,7 +25,7 @@
 | RandomForest | 0.83 | 0.92 | **0.92** |
 | SVM（RBF，经概率校准） | 0.83 | 0.88 | 0.88 |
 
-![confusion matrix](docs/confusion_matrix.png)
+<img src="docs/confusion_matrix.png" alt="confusion matrix" width="480">
 
 > 完整评估记录见 `model/results.txt`（复现训练后自动生成）。
 
