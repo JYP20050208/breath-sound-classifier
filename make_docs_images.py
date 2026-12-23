@@ -31,7 +31,7 @@ plt.close(fig)
 
 # ---- 2. 架构流程图 ----
 fig, ax = plt.subplots(figsize=(10.5, 2.6))
-ax.set_xlim(0, 10); ax.set_ylim(0, 4); ax.axis("off")
+ax.set_xlim(0, 10.7); ax.set_ylim(0, 4); ax.axis("off")
 boxes = [
     (0.2,  "Audio input\n(.wav)", "#dbeafe"),
     (1.7,  "Preprocess\nresample 16 kHz", "#dbeafe"),
