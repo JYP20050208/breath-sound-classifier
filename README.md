@@ -7,7 +7,7 @@
 
 ## 功能特性
 
-<!-- TODO: 运行 streamlit 上传音频后截图保存为 docs/demo.png，然后删除本注释并在下方添加 ![demo](docs/demo.png) -->
+![demo](docs/demo.png)
 
 - 🎙️ **音频分类**：librosa 提取 MFCC 统计特征（82 维），SVM 与随机森林对比实验，ESC-50 真实数据测试集 macro-F1 **0.92**
 - 🌐 **推理接口**：Flask 提供 `POST /predict`，上传音频返回类别与置信度

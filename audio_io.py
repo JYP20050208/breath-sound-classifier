@@ -61,7 +61,10 @@ def load_audio(path, sr=16000):
                 y = librosa.resample(y, orig_sr=native_sr, target_sr=sr)
             return y, sr
         except Exception as e2:
+            hint = ""
+            if "WinError 2" in str(e1) or "No module named 'audioread'" in str(e2):
+                hint = "\n[本地运行提示] 请先安装解码组件: pip install imageio-ffmpeg audioread"
             raise ValueError(
                 "无法解析该音频（支持 wav/mp3/flac/ogg/m4a/aac）。"
-                "微信语音请先'收藏→转存为文件'或换系统录音机重新录制。\n"
-                f"soundfile: {type(e1).__name__}\nffmpeg: {e1}\naudioread: {e2}")
+                "微信语音请先'收藏→转存为文件'或换系统录音机重新录制。" + hint +
+                f"\nsoundfile: {type(e1).__name__}\nffmpeg: {e1}\naudioread: {e2}")

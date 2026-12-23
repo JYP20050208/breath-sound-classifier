@@ -39,7 +39,7 @@ boxes = [
     (4.7,  "SVM /\nRandomForest", "#dcfce7"),
     (6.2,  "Flask API\nPOST /predict", "#fef9c3"),
     (7.7,  "Streamlit UI\n+ LLM advice", "#fef9c3"),
-    (9.0,  "User", "#e2e8f0"),
+    (9.2,  "User", "#e2e8f0"),
 ]
 w = 1.15; h = 1.5
 for i, (x, text, color) in enumerate(boxes):
