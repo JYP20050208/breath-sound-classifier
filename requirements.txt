@@ -4,3 +4,5 @@ numpy
 joblib
 flask
 streamlit
+audioread
+imageio-ffmpeg

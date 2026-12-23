@@ -10,11 +10,11 @@ import os
 import tempfile
 
 import joblib
-import librosa
 import numpy as np
 from flask import Flask, jsonify, request
 
 from train import extract_features
+from audio_io import load_audio
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
 app = Flask(__name__)
@@ -37,11 +37,14 @@ def predict():
     f = request.files.get("file")
     if f is None:
         return jsonify({"error": "缺少 file 字段"}), 400
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+    ext = os.path.splitext(f.filename or "")[1].lower() or ".wav"
+    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
         f.save(tmp.name)
         tmp_path = tmp.name
     try:
-        audio, sr = librosa.load(tmp_path, sr=16000, mono=True)
+        audio, sr = load_audio(tmp_path)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     finally:
         os.unlink(tmp_path)
     if len(audio) < 16000 * 0.5:

@@ -4,16 +4,16 @@ import os
 import sys
 
 import joblib
-import librosa
 import numpy as np
 
 from train import extract_features
+from audio_io import load_audio
 
 def main():
     if len(sys.argv) < 2:
         sys.exit("用法: python predict.py <音频路径>")
     path = sys.argv[1]
-    audio, sr = librosa.load(path, sr=16000, mono=True)
+    audio, sr = load_audio(path)
     p = joblib.load(os.path.join("model", "pipeline.joblib"))
     svm = joblib.load(os.path.join("model", "model_svm.joblib"))
     x = p["scaler"].transform(extract_features(audio, sr)[None, :])
