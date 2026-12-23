@@ -13,7 +13,7 @@ import numpy as np
 import streamlit as st
 
 from train import extract_features
-from audio_io import load_audio
+from audio_io import load_audio, diagnostics
 
 @st.cache_resource
 def load_pipeline():
@@ -111,3 +111,6 @@ if up is not None:
     for i in order:
         st.progress(float(probs[i]), text=f"{p['classes'][i]}  {probs[i]:.1%}")
     st.info(advice(p["classes"][order[0]], float(probs[order[0]])))
+
+with st.expander("🔧 环境诊断（音频解析失败时展开查看，把内容截图发我）"):
+    st.code(diagnostics())
