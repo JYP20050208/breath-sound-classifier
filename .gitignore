@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# 数据集不传（ESC-50 版权属于原作者，且体积大；本地训练即可）
+data/
+data_real/
+esc50_dir/
+# 模型文件保留上传（Streamlit Cloud 部署时直接可用）

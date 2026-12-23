@@ -1,0 +1,37 @@
+样本数: 120  类别: ['breath_normal', 'cough', 'snore']
+
+===== SVM =====
+5折交叉验证 macro-F1: 0.8325
+测试集  accuracy: 0.8750  macro-F1: 0.8750
+               precision    recall  f1-score   support
+
+breath_normal       0.88      0.88      0.88         8
+        cough       0.88      0.88      0.88         8
+        snore       0.88      0.88      0.88         8
+
+     accuracy                           0.88        24
+    macro avg       0.88      0.88      0.88        24
+ weighted avg       0.88      0.88      0.88        24
+
+混淆矩阵:
+[[7 0 1]
+ [1 7 0]
+ [0 1 7]]
+
+===== RandomForest =====
+5折交叉验证 macro-F1: 0.8319
+测试集  accuracy: 0.9167  macro-F1: 0.9167
+               precision    recall  f1-score   support
+
+breath_normal       0.88      0.88      0.88         8
+        cough       1.00      1.00      1.00         8
+        snore       0.88      0.88      0.88         8
+
+     accuracy                           0.92        24
+    macro avg       0.92      0.92      0.92        24
+ weighted avg       0.92      0.92      0.92        24
+
+混淆矩阵:
+[[7 0 1]
+ [0 8 0]
+ [1 0 7]]
