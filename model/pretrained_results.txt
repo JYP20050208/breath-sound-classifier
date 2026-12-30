@@ -1,0 +1,20 @@
+模型: torchvision resnet18 (IMAGENET1K_V1)，冻结 backbone
+特征: log-mel 64xT 缩放 224x224 -> 3 通道 -> 平均池化前 512 维 embedding
+分类头: StandardScaler + LogisticRegression(C=1.0, class_weight=balanced)
+5折 CV macro-F1: 0.8404 ± 0.0665
+各折: [0.8968, 0.8968, 0.8855, 0.7857, 0.7369]
+测试集 accuracy=0.9167 macro-F1=0.9167
+               precision    recall  f1-score   support
+
+breath_normal       0.88      0.88      0.88         8
+        cough       1.00      1.00      1.00         8
+        snore       0.88      0.88      0.88         8
+
+     accuracy                           0.92        24
+    macro avg       0.92      0.92      0.92        24
+ weighted avg       0.92      0.92      0.92        24
+
+混淆矩阵:
+[[7 0 1]
+ [0 8 0]
+ [1 0 7]]

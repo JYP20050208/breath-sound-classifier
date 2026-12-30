@@ -1,25 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Streamlit 前端（全栈 demo 的前端）
+"""Streamlit 快速演示页（保留为本地快测 / Streamlit Cloud 部署入口）
 
 启动: streamlit run streamlit_app.py
-说明: 本页直接本地加载模型推理（与 Flask 服务解耦，面试演示最省事）；
-     想演示"前后端分离"，可改成 requests.post 调 app.py 的 /predict 接口。
+说明: 正式的 React 前端在 frontend/ 目录；本页默认本地加载模型推理（方便 Streamlit Cloud），
+     也可切到"调用 Flask API"演示前后端分离。
 """
 import os
 import tempfile
 
-import joblib
-import numpy as np
 import streamlit as st
 
-from train import extract_features
-from audio_io import load_audio
+from core.audio_io import load_audio
+from core.config import load_settings
+from core.models import ModelRegistry
+from core.sliding import sliding_window_predict
+
 
 @st.cache_resource
-def load_pipeline():
-    p = joblib.load(os.path.join("model", "pipeline.joblib"))
-    p["svm"] = joblib.load(os.path.join("model", "model_svm.joblib"))
-    return p
+def load_registry():
+    return ModelRegistry(load_settings().model_dir)
+
 
 def advice(cls: str, confidence: float = None) -> str:
     """规则版健康建议；配置 LLM_API_KEY（Streamlit secrets 或环境变量）后自动接入大模型"""
@@ -53,14 +53,16 @@ def advice(cls: str, confidence: float = None) -> str:
                 },
                 timeout=15,
             )
+            r.raise_for_status()
             note += "\n\nAI 建议:\n" + r.json()["choices"][0]["message"]["content"]
         except Exception as e:
-            note += f"\n\n（大模型调用失败: {e}，已回退规则建议）"
+            note += f"\n\n（大模型调用失败: {type(e).__name__}，已回退规则建议）"
     return note
+
 
 st.set_page_config(page_title="儿童睡眠呼吸音监测", page_icon="🩺")
 st.title("🩺 儿童睡眠呼吸音监测 demo")
-st.caption("咳嗽 / 打鼾 / 正常呼吸 三分类（MFCC 特征 + SVM）｜ 基于大创项目方案独立实现")
+st.caption("咳嗽 / 打鼾 / 正常呼吸 三分类（滑窗 MFCC 特征 + 随机森林/SVM）｜ 基于大创项目方案独立实现")
 
 with st.sidebar:
     st.header("推理方式")
@@ -74,20 +76,18 @@ with st.sidebar:
 up = st.file_uploader("上传一段睡眠/呼吸录音", type=["wav", "mp3", "flac", "ogg", "m4a", "aac"])
 if up is not None:
     st.audio(up)
-    p = load_pipeline()
     if mode == "调用 Flask API":
         try:
             import requests
             r = requests.post(
                 api_url.rstrip("/") + "/predict",
                 files={"file": (up.name, up.getbuffer(), up.type)},
-                timeout=30)
+                timeout=60)
             data = r.json()
             if "error" in data:
-                st.error("接口返回错误: " + data["error"])
+                st.error("接口返回错误: " + data["error"]["message"])
                 st.stop()
-            probs = np.array([data["probabilities"].get(c, 0.0)
-                              for c in p["classes"]], dtype=float)
+            result = data
         except Exception as e:
             st.error(f"无法连接 Flask 服务（{e}）。请先运行 python app.py，或切回本地模型。")
             st.stop()
@@ -103,11 +103,26 @@ if up is not None:
             st.stop()
         finally:
             os.unlink(tmp_path)
-        x = p["scaler"].transform(extract_features(audio, sr)[None, :])
-        probs = p["svm"].predict_proba(x)[0]
-    order = np.argsort(probs)[::-1]
+        settings = load_settings()
+        registry = load_registry()
+        model = registry.get(settings.default_model)
+        result = sliding_window_predict(
+            audio, model, registry.classes,
+            window_sec=settings.window_sec, hop_sec=settings.hop_sec, sr=sr,
+            threshold=settings.confidence_threshold)
+
+    classes = load_registry().classes
+    probs = [result["probabilities"].get(c, 0.0) for c in classes]
+    order = sorted(range(len(classes)), key=lambda i: -probs[i])
 
     st.subheader("分类结果")
     for i in order:
-        st.progress(float(probs[i]), text=f"{p['classes'][i]}  {probs[i]:.1%}")
-    st.info(advice(p["classes"][order[0]], float(probs[order[0]])))
+        st.progress(float(probs[i]), text=f"{classes[i]}  {probs[i]:.1%}")
+    if result.get("low_confidence"):
+        st.warning(result.get("message") or "置信度偏低，建议人工复核")
+    windows = result.get("windows") or []
+    if len(windows) > 1:
+        with st.expander(f"逐窗结果（共 {len(windows)} 窗）"):
+            for w in windows:
+                st.write(f"{w['start_sec']:.1f}s–{w['end_sec']:.1f}s：{w['prediction']}（{w['confidence']:.0%}）")
+    st.info(advice(result["prediction"], float(result["confidence"])))

@@ -1,23 +1,27 @@
 # -*- coding: utf-8 -*-
-"""音频加载：多后端兼容（soundfile → audioread → ffmpeg 子进程转码）
+"""音频加载：多后端兼容（librosa/soundfile → ffmpeg 子进程转码 → audioread 兜底）
 
-解决 Streamlit Cloud 上 m4a/aac/微信语音等格式无法解码的问题。
+解决 Streamlit Cloud / Docker 上 m4a/aac/微信语音等格式无法解码的问题。
 """
+from __future__ import annotations
+
 import os
 import subprocess
 import tempfile
 
-import numpy as np
 import librosa
+import numpy as np
 
-def _ffmpeg_exe():
+
+def _ffmpeg_exe() -> str:
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
         return "ffmpeg"
 
-def _load_with_ffmpeg(path, sr=16000):
+
+def _load_with_ffmpeg(path: str, sr: int = 16000):
     """用 ffmpeg 把任意格式转成 16kHz 单声道 wav 再交给 librosa"""
     ffmpeg = _ffmpeg_exe()
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
@@ -36,18 +40,16 @@ def _load_with_ffmpeg(path, sr=16000):
         if os.path.exists(out_wav):
             os.unlink(out_wav)
 
-def load_audio(path, sr=16000):
+
+def load_audio(path: str, sr: int = 16000):
     """加载音频并重采样到 sr（单声道）。支持 wav/mp3/flac/ogg/m4a/aac 等格式。"""
-    # 1) soundfile/librosa（wav/flac/ogg 等）
     try:
         return librosa.load(path, sr=sr, mono=True)
     except Exception:
         pass
-    # 2) ffmpeg 子进程转码（m4a/aac/微信语音等，兼容性最强）
     try:
         return _load_with_ffmpeg(path, sr)
     except Exception as e1:
-        # 3) audioread 兜底
         try:
             import audioread
             with audioread.audio_open(path) as f:
@@ -67,4 +69,4 @@ def load_audio(path, sr=16000):
             raise ValueError(
                 "无法解析该音频（支持 wav/mp3/flac/ogg/m4a/aac）。"
                 "微信语音请先'收藏→转存为文件'或换系统录音机重新录制。" + hint +
-                f"\nsoundfile: {type(e1).__name__}\nffmpeg: {e1}\naudioread: {e2}")
+                f"\nffmpeg: {e1}\naudioread: {e2}")

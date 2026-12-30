@@ -1,7 +1,22 @@
 __pycache__/
 *.pyc
+.pytest_cache/
 # 数据集不传（ESC-50 版权属于原作者，且体积大；本地训练即可）
 data/
 data_real/
 esc50_dir/
-# 模型文件保留上传（Streamlit Cloud 部署时直接可用）
+# 运行时数据：SQLite 数据库、上传临时文件
+var/
+# 前端依赖与构建产物（Docker 构建时生成）
+frontend/node_modules/
+frontend/dist/
+# 模型文件保留上传（Streamlit Cloud 部署与容器镜像直接可用）
+!model/*.joblib
+!model/meta.json
+!model/results.txt
+!model/cnn.pt
+# 本地工具配置、临时文档与密钥
+.claude/
+.env
+/*.docx
+~$*.docx

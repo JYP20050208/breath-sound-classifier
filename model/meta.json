@@ -1,0 +1,66 @@
+{
+  "models": {
+    "svm": {
+      "display_name": "SVM",
+      "file": "model_svm.joblib",
+      "cv_macro_f1": 0.8325,
+      "test_macro_f1": 0.875,
+      "test_accuracy": 0.875,
+      "n_train": 96,
+      "n_test": 24
+    },
+    "rf": {
+      "display_name": "RandomForest",
+      "file": "model_randomforest.joblib",
+      "cv_macro_f1": 0.8319,
+      "test_macro_f1": 0.9167,
+      "test_accuracy": 0.9167,
+      "n_train": 96,
+      "n_test": 24
+    },
+    "cnn": {
+      "display_name": "SmallCNN (log-mel)",
+      "file": "cnn.pt",
+      "cv_macro_f1": 0.7658,
+      "cv_macro_f1_std": 0.0994,
+      "test_macro_f1": 0.7937,
+      "test_accuracy": 0.7917,
+      "params": 60771,
+      "window_sec": 2.0,
+      "hop_sec": 1.0,
+      "n_train": 96,
+      "n_test": 24,
+      "augment": "random crop + gain + noise + SpecAugment + mixup",
+      "infer_ms_per_clip": 173.3
+    }
+  },
+  "version": "1.2.0",
+  "trained_at": "2026-12-30T07:06:15.614162+00:00",
+  "classes": [
+    "breath_normal",
+    "cough",
+    "snore"
+  ],
+  "default": "rf",
+  "dataset": {
+    "data_dir": "data_real",
+    "n_samples": 120
+  },
+  "experiments": {
+    "resnet18_frozen": {
+      "display_name": "ResNet18 (ImageNet 预训练, 冻结特征 + 逻辑回归)",
+      "backbone": "torchvision resnet18 IMAGENET1K_V1",
+      "input": "log-mel 64xT -> bilinear 224x224 -> 3 channels",
+      "embedding_dim": 512,
+      "backbone_params": 11689512,
+      "head": "StandardScaler + LogisticRegression(C=1.0, class_weight=balanced)",
+      "cv_macro_f1": 0.8404,
+      "cv_macro_f1_std": 0.0665,
+      "test_macro_f1": 0.9167,
+      "test_accuracy": 0.9167,
+      "n_train": 96,
+      "n_test": 24,
+      "note": "backbone 冻结不训练；仅用于实验对比，不参与在线服务"
+    }
+  }
+}

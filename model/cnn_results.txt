@@ -1,0 +1,29 @@
+样本 120 | 训练 96 | 测试 24 | 类别 ['breath_normal', 'cough', 'snore']
+模型 SmallCNN 参数量 60,771 | 输入 log-mel 64x126 (2.0s)
+增强: 随机裁剪 + 增益扰动 ±3dB + 噪声注入 + SpecAugment + Mixup(0.4)
+5折交叉验证(训练集内, 片段级 macro-F1):
+fold 1: macro-F1=0.8503 (24.9s)
+fold 2: macro-F1=0.7799 (22.8s)
+fold 3: macro-F1=0.8857 (63.7s)
+fold 4: macro-F1=0.7000 (108.4s)
+fold 5: macro-F1=0.6129 (103.0s)
+CV macro-F1: 0.7658 ± 0.0994
+
+测试集 accuracy=0.7917 macro-F1=0.7937
+               precision    recall  f1-score   support
+
+breath_normal       0.64      0.88      0.74         8
+        cough       1.00      0.62      0.77         8
+        snore       0.88      0.88      0.88         8
+
+     accuracy                           0.79        24
+    macro avg       0.84      0.79      0.79        24
+ weighted avg       0.84      0.79      0.79        24
+
+混淆矩阵:
+[[7 0 1]
+ [3 5 0]
+ [1 0 7]]
+
+训练耗时 117.9s, 推理 173ms/片段
+总耗时 448.8s
